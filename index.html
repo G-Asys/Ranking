@@ -203,6 +203,34 @@ table.grid td.gcell.gno{background:#d7452f; color:#fff;}
 .office.noact>summary:hover{background:none;}
 .office.noact>summary::after{display:none;}
 .noact-tag{font-family:var(--f-body); font-weight:600; font-size:11px; color:var(--warn); background:var(--warn-bg); border:1px solid var(--warn); border-radius:999px; padding:3px 11px; white-space:nowrap;}
+.h2c .office>summary::after{display:none!important;}
+.cl-btn{font-family:var(--f-body); font-weight:700; font-size:12px; padding:7px 12px; border-radius:8px; border:1px solid #c96442; background:#c96442; color:#fff; cursor:pointer; white-space:nowrap; position:relative;}
+.cl-btn:hover{filter:brightness(1.08);}
+.cl-btn .dot{position:absolute; top:-5px; right:-5px; min-width:17px; height:17px; border-radius:999px; background:var(--warn); color:#fff; font-size:10px; line-height:17px; padding:0 4px;}
+.alert-sin{display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:var(--warn-bg); border:1px solid var(--warn); border-radius:10px; padding:9px 12px; font-size:12.5px; color:var(--warn); margin:11px 0;}
+.alert-sin button{margin-left:auto; font-family:var(--f-body); font-weight:600; font-size:12px; padding:5px 11px; border-radius:7px; border:1px solid var(--warn); background:transparent; color:var(--warn); cursor:pointer;}
+#clpanel{position:fixed; inset:0; z-index:55; background:rgba(10,15,25,.55); display:flex; justify-content:flex-end;}
+#clpanel .cl-box{width:min(560px,100%); height:100%; overflow-y:auto; background:var(--surface); border-left:1px solid var(--border); box-shadow:var(--shadow); padding:18px max(16px,env(safe-area-inset-right,0px)) 32px 18px; display:flex; flex-direction:column; gap:14px;}
+.cl-head{display:flex; align-items:center; gap:10px;}
+.cl-head h2{font-size:17px;}
+.cl-head .x{margin-left:auto; border:0; background:var(--surface-3); color:var(--fg); width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:16px;}
+.cl-sec{border:1px solid var(--border); border-radius:12px; padding:12px 13px; background:var(--surface-2);}
+.cl-sec h3{font-size:13px; margin-bottom:6px;}
+.cl-sec p.h{font-size:12px; color:var(--muted); margin:0 0 8px;}
+.cl-list{font-size:12.5px; margin:0; padding-left:18px; max-height:180px; overflow-y:auto;}
+.cl-list li{padding:2px 0;}
+.cl-sec textarea{width:100%; min-height:84px; resize:vertical; font-family:var(--f-body); font-size:13px; color:var(--fg); background:var(--surface); border:1px solid var(--border-strong); border-radius:9px; padding:8px 10px;}
+.cl-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;}
+.cl-row .imp-btn[disabled]{opacity:.5; cursor:not-allowed;}
+.cl-out{white-space:pre-wrap; font-size:12.5px; line-height:1.55; background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:10px 12px; margin-top:8px; max-height:340px; overflow-y:auto;}
+.cl-st{font-size:11.5px; color:var(--muted);}
+.rep{border-top:1px solid var(--border); padding:9px 0; font-size:12.5px;}
+.rep:first-child{border-top:0;}
+.rep .meta{font-size:11px; color:var(--faint); display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+.rep .est{font-weight:700; border-radius:999px; padding:1px 8px; font-size:10.5px; background:var(--warn-bg); color:var(--warn);}
+.rep .est.ok{background:var(--accent-soft); color:var(--good);}
+.rep .txt{white-space:pre-wrap; margin-top:3px;}
+.rep .resp{white-space:pre-wrap; margin-top:5px; padding:6px 9px; border-left:3px solid #c96442; background:var(--surface); border-radius:6px; color:var(--fg);}
 @media (max-width:620px){
   .office>summary{grid-template-columns:auto 1fr; gap:10px;}
   .actions{width:100%; margin-left:0;}
@@ -220,6 +248,7 @@ table.grid td.gcell.gno{background:#d7452f; color:#fff;}
       <div class="actions">
         <label class="imp-btn" title="Importar CSV de la hoja Ventas, o el Excel">⬆ Importar datos<input id="f-import" type="file" accept=".csv,.xlsx,.xls" hidden></label>
         <label class="imp-btn alt" title="Importar o actualizar tu catálogo de oficinas por sponsor">⬆ Oficinas<input id="f-offices" type="file" accept=".csv,.xlsx,.xls" hidden></label>
+        <button class="cl-btn" id="cl-open" type="button" title="Reportar algo o pedir a Claude que valide">✦ Claude<span class="dot" id="cl-dot" hidden></span></button>
         <label class="tc-wrap" title="Tipo de cambio para colonizar dólares">TC ₡<input id="f-tc" type="number" value="510" min="1" step="0.01"></label>
         <div class="corte"><span id="corte-tc"></span><br><span id="corte-sub"></span></div>
       </div>
@@ -252,6 +281,30 @@ table.grid td.gcell.gno{background:#d7452f; color:#fff;}
 <div id="overlay" hidden><div class="ov-box"><div class="spinner"></div><div class="ov-msg">Procesando…</div></div></div>
 <div id="toast"></div>
 
+<div id="clpanel" hidden><div class="cl-box" role="dialog" aria-label="Claude">
+  <div class="cl-head"><h2>✦ Claude</h2><span class="cl-st" id="cl-scope"></span><button class="x" id="cl-close" type="button" aria-label="Cerrar">✕</button></div>
+  <div class="cl-sec" id="cl-sin">
+    <h3>Detectado en esta vista</h3>
+    <div id="cl-sin-body"></div>
+  </div>
+  <div class="cl-sec">
+    <h3>¿Qué querés que revise o corrija?</h3>
+    <p class="h">Describí lo que viste. <b>Validar ahora</b> le pide a Claude un análisis inmediato de lo que estás viendo. <b>Enviar reporte</b> lo deja guardado para que Claude Code haga la corrección (asignar oficinas, ajustar reglas o el código).</p>
+    <textarea id="cl-txt" placeholder="Ej.: estos vendedores no tienen oficina asignada; NORMA MONTERO es de 12 CIUDAD QUESADA…"></textarea>
+    <div class="cl-row">
+      <button class="imp-btn" id="cl-validate" type="button">Validar ahora</button>
+      <button class="imp-btn alt" id="cl-send" type="button">Enviar reporte</button>
+      <span class="cl-st" id="cl-status"></span>
+    </div>
+    <div class="cl-out" id="cl-out" hidden></div>
+  </div>
+  <div class="cl-sec">
+    <h3>Reportes enviados</h3>
+    <p class="h" id="cl-asg-info"></p>
+    <div id="cl-reps"><span class="cl-st">Cargando…</span></div>
+  </div>
+</div></div>
+
 <script type="application/json" id="rankings">{"schema":6,"rate":510,"pct":{"FRE (Protección Total Plus)":0.35,"RDH (Renta Diaria Hospitalaria)":0.35,"Protección Hospitalaria":0.3,"SENIOR":0.25,"Tiquitos (Estudiantil)":0.2,"AP Rentas (Renta Alimenticia)":0.25},"generated":"2026-11-02","directory":{"bncr":["111 SANTA ROSA DE POCOSOL","12 CIUDAD QUESADA","162 CENTRO DE NEGOCIOS CIUDAD QUESADA","163 AGUAS ZARCAS","170 MUELLE DE SAN CARLOS","18 NARANJO","19 PALMARES","20 SAN RAMON","249 FLORENCIA","29 ZARCERO","50 VENECIA","52 ARENAL","57 LA FORTUNA","58 PITAL","66 SANTA RITA DE RIO CUARTO","67 LOS CHILES","68 UPALA","76 GUATUSO"],"bp":["AG AGUAS ZARCAS","AG FLORENCIA","AG LA FORTUNA","AG NARANJO","AG PALMARES","Agencia Mall El Encuentro","AG STA ROSA POCOSOL","AG UPALA","AG ZARCERO","BPT SAN CARLOS","BPT SAN RAMON"],"coopeande":["Agencia de San Carlos","Agencia de San Ramón"],"purdy":["Purdy San Carlos Purdy Motor"],"bcr":["Sede 211 upala","Sede 215 ciudad quesada","Sede 255 san ramón","Sede 295 naranjo","Sede 297 palmares","Sede 334 florencia ciudad quesada","Sede 341 aguas zarcas","Sede 342 santa rosa de pocosol","Sede 345 pital","Sede 346 la fortuna","Sede 347 río cuarto","Sede 660 zarcero"],"coopenae":["SUCURSAL SAN CARLOS","SUCURSAL SAN RAMON"]},"maxDate":null,"maxDateByPeriod":{},"maxDateByYear":{},"bncr":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"notes":{},"lastByOfficeYear":{}},"bcr":{"years":[],"supsByYear":{},"cells":{},"lastMonthByYear":{},"monthsByYear":{},"lastByOfficeYear":{}},"coopenae":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"weeksByPeriod":{},"unk":{},"lastByOfficeYear":{}},"coopeande":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"lastByOfficeYear":{}},"bp":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"unk":{},"lastByOfficeYear":{}},"purdy":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"lastByOfficeYear":{}}}</script>
 <script>
 /* ============================================================
@@ -266,6 +319,7 @@ table.grid td.gcell.gno{background:#d7452f; color:#fff;}
 (function(root){
 'use strict';
 var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var SIN_OFICINA='(sin oficina)';
 var ANU_FALLBACK=50000, TIQ=950;  // umbral de respaldo para primas fuera de tabla
 /* Tarifas BNCR por plan (colones) — clasifican la prima como MENSUAL o ANUAL por su valor exacto.
    Renta Diaria por Hospitalización (RDH): */
@@ -373,7 +427,8 @@ function process(rows, rate, directory){
     return 'K'+(n||String(suc).trim());
   }
   /* ---- Pass 1: fecha de corte (venta más reciente) + nombres de oficinas fuera del catálogo ---- */
-  var knames={}, maxP={}, maxY={}, maxG=null;
+  var knames={}, maxP={}, maxY={}, maxG=null, vhome={};
+  function sucVacia(v){return v===null||v===undefined||String(v).trim()===''||String(v).trim().toLowerCase()==='undefined';}
   for(var ri=1;ri<rows.length;ri++){var r=rows[ri]; if(!r||r.length===0)continue;
     var dt=parseDate(r[FE]), yv=toNum(r[ANIO]);
     if(dt&&yv!==null){var pk0=(yv|0)+'|'+String(r[MES]).toLowerCase();
@@ -382,7 +437,10 @@ function process(rows, rate, directory){
       if(!maxY[yv|0]||co.tkey>maxY[yv|0].tkey)maxY[yv|0]=co;
       if(!maxG||co.tkey>maxG.tkey)maxG=co;}
     var spk=SPKEY[r[SP]]; if(!spk)continue;
+    if(sucVacia(r[SUC]))continue;
     var suc=String(r[SUC]), oid=officeId(spk,suc);
+    /* oficina-hogar del vendedor: la que más registra (para filas sin sucursal) */
+    var vk=normName(vname(r[VEN])); var vh=(vhome[spk]=vhome[spk]||{}); var vho=(vh[vk]=vh[vk]||{}); vho[oid]=(vho[oid]||0)+1;
     if(oid.charAt(0)==='K'){ (knames[spk]=knames[spk]||{}); (knames[spk][oid]=knames[spk][oid]||{}); knames[spk][oid][suc]=(knames[spk][oid][suc]||0)+1; }
   }
   /* BNCR: dos sistemas generan el mismo número con formatos distintos
@@ -405,6 +463,8 @@ function process(rows, rate, directory){
     return aliasName(spk,out);   // fusiona oficinas con dos nombres (ej. Plaza San Carlos = Mall El Encuentro)
   }
 
+  function homeOf(spk,ven){ var o=(vhome[spk]||{})[normName(ven)]; if(!o)return null; var best=null,bc=-1;
+    for(var k in o){if(o[k]>bc){bc=o[k];best=k;}} return best; }
   /* ---- Pass 2: agregación por oficina-hogar ---- */
   var bncr={},bcr={},coop={},ande={},bp={},purdy={};
   var bncrNotes={}, coopUnk={}, bpUnk={}, bcrLastMonth={}, bcrMonths={}, lastOff={};
@@ -417,7 +477,9 @@ function process(rows, rate, directory){
     var spk=SPKEY[r[SP]]; if(!spk)continue;
     var y=toNum(r[ANIO]); if(y===null)continue; y=y|0;
     var sup=sname(r[SUP]), m=String(r[MES]).toLowerCase(), pf=String(r[PFIN]), sem=r[SEM];
-    var ven=vname(r[VEN]); var office=dispName(spk, officeId(spk, String(r[SUC])));
+    var ven=vname(r[VEN]), office;
+    if(sucVacia(r[SUC])){ var hb=homeOf(spk,ven); office=hb?dispName(spk,hb):SIN_OFICINA; }
+    else office=dispName(spk, officeId(spk, String(r[SUC])));
     // Último registro por (sponsor, AÑO, oficina) — el mes más reciente con venta en ese año.
     var mi2=MESES.indexOf(m);
     var yo=lastOff[spk]||(lastOff[spk]={}); var yoy=yo[y]||(yo[y]={}); var curo=yoy[office];
@@ -573,7 +635,7 @@ function buildDirectory(rows){
 function aliasDirectory(dir){ var out={}; if(!dir)return out;
   for(var sp in dir){ var seen={},arr=[]; (dir[sp]||[]).forEach(function(nm){ var c=aliasName(sp,nm); var k=normName(c); if(!seen[k]){seen[k]=1;arr.push(c);} }); out[sp]=arr; }
   return out; }
-root.RankProcessor={process:process, buildDirectory:buildDirectory, aliasDirectory:aliasDirectory, MESES:MESES, DIRCOL:DIRCOL};
+root.RankProcessor={process:process, buildDirectory:buildDirectory, aliasDirectory:aliasDirectory, MESES:MESES, DIRCOL:DIRCOL, SIN_OFICINA:SIN_OFICINA, normName:normName};
 })(typeof window!=='undefined'?window:(typeof module!=='undefined'?module.exports:this));
 
 </script>
@@ -590,6 +652,9 @@ var SCHEMA = 6;          // versión de los datos procesados; invalida autoguard
 var prefs = {};          // filtros recordados por sponsor + último sponsor usado
 var curDir = {};        // catálogo de oficinas por sponsor
 var salesRows = null;   // filas de ventas en memoria (para reprocesar si cambian oficinas)
+var LSASG = 'ranking_asignaciones_v1';
+var ASSIGN = {};        // {sponsor:{VENDEDOR:oficina}} — asignaciones manuales (las escribe Claude)
+try{var _a=JSON.parse(localStorage.getItem(LSASG)||'null');if(_a&&typeof _a==='object')ASSIGN=_a;}catch(e){}
 var fmt = function(n){return '₡'+Math.round(n||0).toLocaleString('es-CR');};
 var fmtN = function(n){return (n||0).toLocaleString('es-CR');};
 var MES = {enero:'Enero',febrero:'Febrero',marzo:'Marzo',abril:'Abril',mayo:'Mayo',junio:'Junio',julio:'Julio',agosto:'Agosto',septiembre:'Septiembre',octubre:'Octubre',noviembre:'Noviembre',diciembre:'Diciembre'};
@@ -766,7 +831,17 @@ function populateOffices(){var o=scopeOffices();$('f-office').innerHTML=opt(ALL,
 function cellKeys(){var sups=state.sup===ALL?supsAvailable():[state.sup];
   return sch().period==='month'?sups.map(function(s){return state.year+'|'+state.month+'|'+s;}):sups.map(function(s){return state.year+'|'+s;});}
 function scopeOffices(){var cells=D().cells,lists=cellKeys().map(function(key){return cells[key];}).filter(Boolean);
-  if(lists.length===0)return [];if(lists.length===1)return lists[0];return mergeCells(lists);}
+  if(lists.length===0)return [];
+  var asg=ASSIGN[state.sponsor]||{}, needs=Object.keys(asg).length>0;
+  if(!needs)lists.forEach(function(l){l.forEach(function(o){if(isSinOf(o.o))needs=true;});});
+  if(needs){ // reubicar vendedores: asignaciones de Claude + oficinas vacías/"undefined" -> (sin oficina)
+    lists=lists.map(function(l){var out=[];l.forEach(function(o){o.vs.forEach(function(v){
+      var t=asg[nrmV(v.v)]||(isSinOf(o.o)?SINOF:o.o);out.push({o:t,vs:[v]});});});return out;});
+    return mergeCells(lists);}
+  if(lists.length===1)return lists[0];return mergeCells(lists);}
+var SINOF=RankProcessor.SIN_OFICINA;
+function isSinOf(n){return n==null||n===''||n==='undefined'||n===SINOF;}
+function nrmV(s){return String(s==null?'':s).toUpperCase().replace(/\s+/g,' ').trim();}
 function mergeCells(lists){var s=sch(),byO={};
   lists.forEach(function(l){l.forEach(function(o){var a=byO[o.o];if(!a){a={o:o.o,_v:{},_w:{}};byO[o.o]=a;}
     o.vs.forEach(function(v){var x=a._v[v.v];if(!x){x={v:v.v};s.vsum.forEach(function(f){x[f]=0;});if(s.wfield)x._w={};a._v[v.v]=x;}
@@ -789,7 +864,7 @@ function expectedOffices(){
   if(sch().period!=='month')return null;
   var cells=D().cells,want={},sup=state.sup===ALL?null:state.sup,pre=state.year+'|';
   for(var key in cells){if(key.indexOf(pre)!==0)continue;var p=key.split('|');if(sup&&p[2]!==sup)continue;
-    cells[key].forEach(function(o){want[o.o]=1;});}
+    cells[key].forEach(function(o){if(!isSinOf(o.o))want[o.o]=1;});}
   // unir catálogo de oficinas si estamos en esa zona (o viendo Todos)
   var dir=(curDir&&curDir[state.sponsor])||[];
   if(dir.length){var inter=false;for(var i=0;i<dir.length;i++){if(want[dir[i]]){inter=true;break;}}
@@ -813,6 +888,8 @@ function render(){
   $('kpis').innerHTML=offs.length?s.kpis(offs):'';
   $('rules').innerHTML=s.rules();
   var q=state.q;
+  var sinO=find(offs,SINOF);
+  if(sinO&&sinO.vs.length)$('rules').insertAdjacentHTML('beforeend','<div class="alert-sin">⚠ '+sinO.vs.length+' vendedor'+(sinO.vs.length!==1?'es':'')+' sin oficina asignada en esta vista.<button type="button" onclick="openClaude(true)">Reportar a Claude</button></div>');
   if(!offs.length){$('content').innerHTML=emptyBox('Sin datos para este filtro.');return;}
   if(state.office!==ALL){var o=find(offs,state.office);$('content').innerHTML=o?soloOffice(s,o):emptyBox('Esa oficina no tiene registros.');return;}
   if(!s.grid&&state.view==='flat'){renderFlat(s,offs,q);return;}
@@ -1008,6 +1085,7 @@ window.downloadOffice=function(ev,btn){
       var corte=cutShort();
       // Contenedor fuera de pantalla con encabezado + copia de la tarjeta
       var wrap=document.createElement('div');
+      wrap.className='h2c';
       wrap.setAttribute('data-sponsor', body.dataset.sponsor||'');
       wrap.style.cssText='position:fixed;left:-99999px;top:0;z-index:-1;box-sizing:border-box;'
         +'width:'+(w+48)+'px;padding:24px;background:'+bg+';font-family:'+cs.fontFamily+';';
@@ -1027,14 +1105,119 @@ window.downloadOffice=function(ev,btn){
         html2canvas(wrap,{backgroundColor:bg,scale:scale,useCORS:true,logging:false})
         .then(function(canvas){
           var off=(el.getAttribute('data-off')||'ranking').replace(/[^\w\-]+/g,'_');
-          var a=document.createElement('a');a.download=off+'_'+state.year+(state.month?'_'+state.month:'')+'.png';
-          a.href=canvas.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
-          done();toast('Imagen descargada (PNG alta calidad).');
+          var fname=off+'_'+state.year+(state.month?'_'+state.month:'')+'.png';
+          done();
+          canvas.toBlob(function(blob){saveFile(fname,blob,function(){
+            var a=document.createElement('a');a.download=fname;a.href=canvas.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
+            toast('Imagen descargada (PNG alta calidad).');});},'image/png');
         }).catch(function(e){done();toast('No se pudo generar la imagen: '+((e&&e.message)||e));});
       }catch(e){done();toast('No se pudo generar la imagen: '+((e&&e.message)||e));}
     },140);
   });
 };
+
+/* ---------- Conexión con Claude (solo cuando se abre desde claude.ai) ----------
+   db  · reportes/{id}            {texto, contexto, sponsor, anio, mes, sup, estado:'pendiente'|'resuelto', respuesta, creado, autor}
+   db  · config/asignaciones      {sponsors:{bncr:{'NOMBRE VENDEDOR':'OFICINA'}}, actualizado}
+   sample · validación inmediata de la vista actual. Fuera de claude.ai todo esto queda apagado. */
+var CL={db:null,sample:null,downloads:null,me:null,reps:[],loaded:false};
+function cuse(n){try{return (window.claude&&window.claude.use)?window.claude.use(n).catch(function(){return null;}):Promise.resolve(null);}catch(e){return Promise.resolve(null);}}
+function saveFile(name,blob,fallback){
+  if(CL.downloads){CL.downloads.save({filename:name,data:blob}).then(function(){toast('Imagen lista (PNG alta calidad).');}).catch(function(e){var c=e&&e.code; if(c==='declined')return; toast(c==='rate_limited'?'Esperá un momento y volvé a intentar.':c==='host_unavailable'?'Esta app no puede guardar archivos; abrí el tablero en un navegador.':'No se pudo guardar la imagen.');});}
+  else fallback();
+}
+function viewContext(){
+  var offs=hasData()?scopeOffices():[], s=sch(), sin=find(offs,SINOF);
+  var keyF=s.vsort, lim=offs.slice(0,40).map(function(o){return {oficina:o.o,vendedores:o.vs.slice(0,40).map(function(v){var r={v:v.v,pol:v.pol};if(v[keyF]!=null)r[keyF]=v[keyF];return r;})};});
+  return {sponsor:SPNAME[state.sponsor],anio:state.year,mes:state.month,supervisor:state.sup===ALL?'Todos':state.sup,
+    oficinaFiltro:state.office===ALL?'Todas':state.office,corte:cutShort()||null,
+    sinOficina:sin?sin.vs.map(function(v){return v.v;}):[],
+    catalogoOficinas:(curDir&&curDir[state.sponsor])||[],
+    asignacionesVigentes:ASSIGN[state.sponsor]||{},
+    oficinas:lim};
+}
+window.openClaude=function(prefill){
+  var c=viewContext();
+  $('cl-scope').textContent=c.sponsor+(c.mes?' · '+cap(c.mes):'')+(c.anio?' '+c.anio:'');
+  var b=$('cl-sin-body');b.textContent='';
+  if(c.sinOficina.length){
+    var p=document.createElement('p');p.className='h';p.textContent=c.sinOficina.length+' vendedor(es) sin oficina asignada:';b.appendChild(p);
+    var ul=document.createElement('ul');ul.className='cl-list';c.sinOficina.forEach(function(n){var li=document.createElement('li');li.textContent=n;ul.appendChild(li);});b.appendChild(ul);
+    if(prefill&&!$('cl-txt').value.trim())$('cl-txt').value='Vendedores sin oficina asignada en '+c.sponsor+' '+(c.mes?cap(c.mes)+' ':'')+c.anio+': '+c.sinOficina.join(', ')+'.\nPor favor asignales su oficina correcta.';
+  } else { var p2=document.createElement('p');p2.className='h';p2.textContent=hasData()?'No se detectaron vendedores sin oficina en esta vista.':'No hay datos cargados.';b.appendChild(p2); }
+  $('cl-validate').disabled=!CL.sample; $('cl-send').disabled=!CL.db;
+  if(!CL.sample&&!CL.db)$('cl-status').textContent='Abrí el tablero desde claude.ai para validar y enviar reportes.';
+  renderReps();
+  $('clpanel').hidden=false;
+};
+$('cl-open').addEventListener('click',function(){openClaude(false);});
+$('cl-close').addEventListener('click',function(){$('clpanel').hidden=true;});
+$('clpanel').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('clpanel').hidden=true;});
+
+var clAbort=null;
+$('cl-validate').addEventListener('click',function(){
+  if(!CL.sample)return; var out=$('cl-out'); out.hidden=false; out.textContent='Pensando…';
+  if(clAbort)clAbort.abort(); clAbort=new AbortController();
+  var ctx=viewContext(), pedido=$('cl-txt').value.trim();
+  var prompt='Sos el asistente de validación de un tablero de "Ranking de Colocación" de seguros en Costa Rica (montos en colones). '+
+    'Revisá los datos de la vista actual y respondé en español, breve y en viñetas. Buscá: vendedores sin oficina (y sugerí la oficina más probable '+
+    'según el catálogo o el nombre), oficinas que no están en el catálogo, nombres de vendedor repetidos con variaciones, vendedores que aparecen en más de una oficina, '+
+    'y valores atípicos. No inventes datos que no estén abajo. Si hay algo que requiera corregir el tablero, terminá con una línea "Para corregir:" con la acción concreta.\n\n'+
+    (pedido?('Pedido del usuario: '+pedido+'\n\n'):'')+'Datos (JSON):\n'+JSON.stringify(ctx);
+  $('cl-status').textContent='Validando…';
+  CL.sample(prompt,{signal:clAbort.signal,onText:function(e){out.textContent=e.text;}}).then(function(r){out.textContent=r.text;$('cl-status').textContent=r.truncated?'Respuesta recortada.':'';})
+  .catch(function(e){ if(e&&e.code==='not_granted'){$('cl-validate').disabled=true;out.hidden=true;$('cl-status').textContent='Validación no permitida.';}
+    else if(e&&e.name!=='AbortError'){$('cl-status').textContent=(e&&e.code==='rate_limited')?'Demasiadas consultas; probá en un momento.':'No se pudo validar.';if(e&&e.text)out.textContent=e.text;} });
+});
+$('cl-send').addEventListener('click',function(){
+  if(!CL.db)return; var txt=$('cl-txt').value.trim();
+  if(!txt){$('cl-status').textContent='Escribí qué detectaste.';return;}
+  var ctx=viewContext(), ai=$('cl-out').hidden?'':$('cl-out').textContent;
+  var btn=$('cl-send'); btn.disabled=true; $('cl-status').textContent='Enviando…';
+  CL.db.collection('reportes').add({texto:txt,validacion:ai||null,contexto:JSON.stringify(ctx).slice(0,200000),
+    sponsor:state.sponsor,anio:state.year||null,mes:state.month||null,sup:state.sup,estado:'pendiente',respuesta:null,
+    creado:new Date().toISOString(),autor:CL.me||null})
+  .then(function(){$('cl-txt').value='';$('cl-out').hidden=true;$('cl-status').textContent='Reporte enviado ✓';toast('Reporte enviado a Claude.');})
+  .catch(function(e){$('cl-status').textContent=(e&&e.code==='permission_denied')?'No tenés permiso para enviar reportes en este tablero.':'No se pudo enviar el reporte.';})
+  .then(function(){btn.disabled=false;});
+});
+function renderReps(){
+  var box=$('cl-reps'); box.textContent='';
+  var n=0;for(var sp in ASSIGN)n+=Object.keys(ASSIGN[sp]||{}).length;
+  $('cl-asg-info').textContent=n?('Asignaciones de oficina aplicadas por Claude: '+n+'.'):'';
+  if(!CL.db){var s=document.createElement('span');s.className='cl-st';s.textContent=CL.loaded?'Reportes no disponibles en esta vista.':'Disponible al abrir el tablero desde claude.ai.';box.appendChild(s);return;}
+  if(!CL.reps.length){var s2=document.createElement('span');s2.className='cl-st';s2.textContent='Todavía no hay reportes.';box.appendChild(s2);return;}
+  CL.reps.forEach(function(r){
+    var d=document.createElement('div');d.className='rep';
+    var m=document.createElement('div');m.className='meta';
+    var est=document.createElement('span');est.className='est'+(r.estado==='resuelto'?' ok':'');est.textContent=r.estado==='resuelto'?'Resuelto':'Pendiente';m.appendChild(est);
+    var info=document.createElement('span');info.textContent=(SPNAME[r.sponsor]||r.sponsor||'')+(r.mes?' · '+cap(r.mes):'')+(r.anio?' '+r.anio:'')+' · '+(r.creado?shortDate(String(r.creado).slice(0,10)):'')+(CL.me&&r.autor===CL.me?' · vos':'');m.appendChild(info);
+    d.appendChild(m);
+    var t=document.createElement('div');t.className='txt';t.textContent=r.texto||'';d.appendChild(t);
+    if(r.respuesta){var rp=document.createElement('div');rp.className='resp';rp.textContent='Claude: '+r.respuesta;d.appendChild(rp);}
+    box.appendChild(d);
+  });
+}
+function updDot(){var p=CL.reps.filter(function(r){return r.estado!=='resuelto';}).length;$('cl-dot').hidden=!p;$('cl-dot').textContent=p;}
+(function connectClaude(){
+  cuse('downloads').then(function(d){CL.downloads=d;});
+  cuse('sample').then(function(s){CL.sample=s; if(!$('clpanel').hidden)$('cl-validate').disabled=!s;});
+  cuse('user').then(function(u){ if(u&&u.id)u.id().then(function(id){CL.me=id;}).catch(function(){}); });
+  cuse('db').then(function(db){
+    CL.loaded=true; if(!db){renderReps();return;} CL.db=db; if(!$('clpanel').hidden)$('cl-send').disabled=false;
+    db.doc('config/asignaciones').onSnapshot(function(snap){
+      var d=snap.exists?(snap.data()||{}):{}, sp=(d&&typeof d.sponsors==='object'&&d.sponsors)||{}, clean={};
+      for(var k in sp){if(sp[k]&&typeof sp[k]==='object'){clean[k]={};for(var v in sp[k]){if(typeof sp[k][v]==='string')clean[k][nrmV(v)]=sp[k][v];}}}
+      var changed=JSON.stringify(clean)!==JSON.stringify(ASSIGN); ASSIGN=clean;
+      try{localStorage.setItem(LSASG,JSON.stringify(ASSIGN));}catch(e){}
+      if(changed&&hasData()){populateOffices();render();} renderReps();
+    },function(){});
+    db.collection('reportes').orderBy('creado','desc').limit(40).onSnapshot(function(snap){
+      CL.reps=snap.docs.map(function(x){var o=x.data()||{};o._id=x.id;return o;}); updDot(); renderReps();
+    },function(){ var b=$('cl-reps'); b.textContent=''; var s=document.createElement('span');s.className='cl-st';s.textContent='No se pudieron cargar los reportes.';b.appendChild(s); });
+  });
+})();
 
 /* ---------- init ---------- */
 (function init(){
