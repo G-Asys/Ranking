@@ -219,6 +219,10 @@ table.grid td.gcell.gno{background:#d7452f; color:#fff;}
 .cl-sec p.h{font-size:12px; color:var(--muted); margin:0 0 8px;}
 .cl-list{font-size:12.5px; margin:0; padding-left:18px; max-height:180px; overflow-y:auto;}
 .cl-list li{padding:2px 0;}
+.asg-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:6px 0; border-top:1px solid var(--border);}
+.asg-row:first-child{border-top:0;}
+.asg-row .asg-n{flex:1 1 180px; font-size:12.5px; font-weight:600; min-width:0; overflow-wrap:anywhere;}
+.asg-row select{flex:1 1 160px; min-width:0;}
 .cl-sec textarea{width:100%; min-height:84px; resize:vertical; font-family:var(--f-body); font-size:13px; color:var(--fg); background:var(--surface); border:1px solid var(--border-strong); border-radius:9px; padding:8px 10px;}
 .cl-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;}
 .cl-row .imp-btn[disabled]{opacity:.5; cursor:not-allowed;}
@@ -297,6 +301,12 @@ table.grid td.gcell.gno{background:#d7452f; color:#fff;}
       <span class="cl-st" id="cl-status"></span>
     </div>
     <div class="cl-out" id="cl-out" hidden></div>
+    <p class="h" id="cl-offline" hidden style="margin:10px 0 0">Esta copia del tablero no está conectada a Claude. <b>Copiar para Claude</b> copia tu reporte con los datos de la vista para pegarlo en tu chat con Claude, o abrí la <a href="https://claude.ai/artifact/TuwdvT2bVvbXCwfC6fDHjX" target="_blank" rel="noopener">versión conectada en claude.ai</a> para enviarlo directo.</p>
+    <textarea id="cl-copybox" readonly hidden style="margin-top:8px;min-height:120px;font-size:11.5px"></textarea>
+  </div>
+  <div class="cl-sec">
+    <h3>Asignaciones de oficina</h3>
+    <div id="cl-asg-list"></div>
   </div>
   <div class="cl-sec">
     <h3>Reportes enviados</h3>
@@ -1120,7 +1130,7 @@ window.downloadOffice=function(ev,btn){
    db  · reportes/{id}            {texto, contexto, sponsor, anio, mes, sup, estado:'pendiente'|'resuelto', respuesta, creado, autor}
    db  · config/asignaciones      {sponsors:{bncr:{'NOMBRE VENDEDOR':'OFICINA'}}, actualizado}
    sample · validación inmediata de la vista actual. Fuera de claude.ai todo esto queda apagado. */
-var CL={db:null,sample:null,downloads:null,me:null,reps:[],loaded:false};
+var CL={db:null,sample:null,downloads:null,me:null,reps:[],loaded:false,autoTxt:null};
 function cuse(n){try{return (window.claude&&window.claude.use)?window.claude.use(n).catch(function(){return null;}):Promise.resolve(null);}catch(e){return Promise.resolve(null);}}
 function saveFile(name,blob,fallback){
   if(CL.downloads){CL.downloads.save({filename:name,data:blob}).then(function(){toast('Imagen lista (PNG alta calidad).');}).catch(function(e){var c=e&&e.code; if(c==='declined')return; toast(c==='rate_limited'?'Esperá un momento y volvé a intentar.':c==='host_unavailable'?'Esta app no puede guardar archivos; abrí el tablero en un navegador.':'No se pudo guardar la imagen.');});}
@@ -1142,11 +1152,23 @@ window.openClaude=function(prefill){
   var b=$('cl-sin-body');b.textContent='';
   if(c.sinOficina.length){
     var p=document.createElement('p');p.className='h';p.textContent=c.sinOficina.length+' vendedor(es) sin oficina asignada:';b.appendChild(p);
-    var ul=document.createElement('ul');ul.className='cl-list';c.sinOficina.forEach(function(n){var li=document.createElement('li');li.textContent=n;ul.appendChild(li);});b.appendChild(ul);
-    if(prefill&&!$('cl-txt').value.trim())$('cl-txt').value='Vendedores sin oficina asignada en '+c.sponsor+' '+(c.mes?cap(c.mes)+' ':'')+c.anio+': '+c.sinOficina.join(', ')+'.\nPor favor asignales su oficina correcta.';
+    var opts=officeChoices();
+    var ul=document.createElement('div');c.sinOficina.forEach(function(n){
+      var row=document.createElement('div');row.className='asg-row';
+      var nm=document.createElement('span');nm.className='asg-n';nm.textContent=n;row.appendChild(nm);
+      var sel=document.createElement('select');var o0=document.createElement('option');o0.value='';o0.textContent='Elegir oficina…';sel.appendChild(o0);
+      opts.forEach(function(of){var o=document.createElement('option');o.value=of;o.textContent=of;sel.appendChild(o);});row.appendChild(sel);
+      var bt=document.createElement('button');bt.type='button';bt.className='imp-btn';bt.textContent='Asignar';
+      bt.onclick=function(){if(!sel.value){toast('Elegí una oficina.');return;}setAssign(n,sel.value);};row.appendChild(bt);
+      ul.appendChild(row);});b.appendChild(ul);
+    var auto='Vendedores sin oficina asignada en '+c.sponsor+' '+(c.mes?cap(c.mes)+' ':'')+c.anio+': '+c.sinOficina.join(', ')+'.\nPor favor asignales su oficina correcta.';
+    var cur=$('cl-txt').value.trim();
+    if(prefill&&(!cur||cur===CL.autoTxt)){$('cl-txt').value=auto;CL.autoTxt=auto;}
   } else { var p2=document.createElement('p');p2.className='h';p2.textContent=hasData()?'No se detectaron vendedores sin oficina en esta vista.':'No hay datos cargados.';b.appendChild(p2); }
-  $('cl-validate').disabled=!CL.sample; $('cl-send').disabled=!CL.db;
-  if(!CL.sample&&!CL.db)$('cl-status').textContent='Abrí el tablero desde claude.ai para validar y enviar reportes.';
+  if(!prefill&&CL.autoTxt&&$('cl-txt').value.trim()===CL.autoTxt){$('cl-txt').value='';CL.autoTxt=null;}
+  $('cl-copybox').hidden=true; $('cl-status').textContent='';
+  setSendMode();
+  renderAsgList();
   renderReps();
   $('clpanel').hidden=false;
 };
@@ -1170,9 +1192,53 @@ $('cl-validate').addEventListener('click',function(){
   .catch(function(e){ if(e&&e.code==='not_granted'){$('cl-validate').disabled=true;out.hidden=true;$('cl-status').textContent='Validación no permitida.';}
     else if(e&&e.name!=='AbortError'){$('cl-status').textContent=(e&&e.code==='rate_limited')?'Demasiadas consultas; probá en un momento.':'No se pudo validar.';if(e&&e.text)out.textContent=e.text;} });
 });
+function officeChoices(){
+  var set={};((curDir&&curDir[state.sponsor])||[]).forEach(function(o){set[o]=1;});
+  var cells=(D()&&D().cells)||{};for(var k in cells){(cells[k]||[]).forEach(function(o){if(!isSinOf(o.o))set[o.o]=1;});}
+  return Object.keys(set).sort(function(a,b){return a.localeCompare(b,'es',{numeric:true});});
+}
+/* Asigna (o quita, office=null) la oficina de un vendedor. Con db: config/asignaciones (compartido); sin db: este navegador. */
+function setAssign(ven,office){
+  var sp=state.sponsor, k=nrmV(ven), next=JSON.parse(JSON.stringify(ASSIGN||{}));
+  next[sp]=next[sp]||{}; if(office)next[sp][k]=office; else delete next[sp][k];
+  var apply=function(){ASSIGN=next;try{localStorage.setItem(LSASG,JSON.stringify(ASSIGN));}catch(e){}populateOffices();render();openClaude(false);
+    toast(office?(ven+' → '+office):('Se quitó la asignación de '+ven));};
+  if(CL.db){
+    CL.db.doc('config/asignaciones').set({sponsors:next,actualizado:new Date().toISOString(),autor:CL.me||null}).then(apply)
+      .catch(function(e){toast((e&&e.code==='permission_denied')?'Solo quien edita el tablero puede asignar oficinas. Enviá un reporte.':'No se pudo guardar la asignación.');});
+  } else apply();
+}
+function renderAsgList(){
+  var box=$('cl-asg-list'); box.textContent='';
+  var m=ASSIGN[state.sponsor]||{}, ks=Object.keys(m).sort();
+  if(!ks.length){var s=document.createElement('span');s.className='cl-st';s.textContent='Sin asignaciones manuales para '+SPNAME[state.sponsor]+'.';box.appendChild(s);return;}
+  ks.forEach(function(k){var row=document.createElement('div');row.className='asg-row';
+    var nm=document.createElement('span');nm.className='asg-n';nm.textContent=k+' → '+m[k];row.appendChild(nm);
+    var bt=document.createElement('button');bt.type='button';bt.className='imp-btn alt';bt.textContent='Quitar';bt.onclick=function(){setAssign(k,null);};row.appendChild(bt);
+    box.appendChild(row);});
+  var note=document.createElement('p');note.className='h';note.style.margin='8px 0 0';
+  note.textContent=CL.db?'Se guardan en el tablero y las ve todo el que lo abra.':'En esta copia se guardan solo en este navegador. En la versión de claude.ai se comparten.';
+  box.appendChild(note);
+}
+function setSendMode(){
+  var off=CL.loaded&&!CL.db;
+  $('cl-send').textContent=off?'Copiar para Claude':'Enviar reporte';
+  $('cl-send').disabled=!CL.db&&!off;
+  $('cl-validate').disabled=!CL.sample; $('cl-validate').hidden=off&&!CL.sample;
+  $('cl-offline').hidden=!off;
+  if(!CL.loaded)$('cl-status').textContent='Conectando con Claude…';
+}
+function copyReport(txt){
+  var full='Reporte del Ranking de Colocación\n\n'+txt+'\n\nDatos de la vista:\n'+JSON.stringify(viewContext());
+  var box=$('cl-copybox'); box.value=full;
+  var ok=function(){$('cl-status').textContent='Copiado ✓ Pegalo en tu chat con Claude.';box.hidden=true;};
+  var manual=function(){box.hidden=false;box.focus();box.select();$('cl-status').textContent='Seleccioná el texto de abajo, copialo (Ctrl+C) y pegalo en tu chat con Claude.';};
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(ok,manual); else manual(); }catch(e){manual();}
+}
 $('cl-send').addEventListener('click',function(){
-  if(!CL.db)return; var txt=$('cl-txt').value.trim();
+  var txt=$('cl-txt').value.trim();
   if(!txt){$('cl-status').textContent='Escribí qué detectaste.';return;}
+  if(!CL.db){copyReport(txt);return;}
   var ctx=viewContext(), ai=$('cl-out').hidden?'':$('cl-out').textContent;
   var btn=$('cl-send'); btn.disabled=true; $('cl-status').textContent='Enviando…';
   CL.db.collection('reportes').add({texto:txt,validacion:ai||null,contexto:JSON.stringify(ctx).slice(0,200000),
@@ -1202,10 +1268,12 @@ function renderReps(){
 function updDot(){var p=CL.reps.filter(function(r){return r.estado!=='resuelto';}).length;$('cl-dot').hidden=!p;$('cl-dot').textContent=p;}
 (function connectClaude(){
   cuse('downloads').then(function(d){CL.downloads=d;});
-  cuse('sample').then(function(s){CL.sample=s; if(!$('clpanel').hidden)$('cl-validate').disabled=!s;});
+  cuse('sample').then(function(s){CL.sample=s; if(!$('clpanel').hidden)setSendMode();});
   cuse('user').then(function(u){ if(u&&u.id)u.id().then(function(id){CL.me=id;}).catch(function(){}); });
   cuse('db').then(function(db){
-    CL.loaded=true; if(!db){renderReps();return;} CL.db=db; if(!$('clpanel').hidden)$('cl-send').disabled=false;
+    CL.loaded=true; CL.db=db||null;
+    if(!$('clpanel').hidden){setSendMode();if($('cl-status').textContent==='Conectando con Claude…')$('cl-status').textContent='';}
+    if(!db){renderReps();return;}
     db.doc('config/asignaciones').onSnapshot(function(snap){
       var d=snap.exists?(snap.data()||{}):{}, sp=(d&&typeof d.sponsors==='object'&&d.sponsors)||{}, clean={};
       for(var k in sp){if(sp[k]&&typeof sp[k]==='object'){clean[k]={};for(var v in sp[k]){if(typeof sp[k][v]==='string')clean[k][nrmV(v)]=sp[k][v];}}}
