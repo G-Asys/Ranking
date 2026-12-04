@@ -16,3 +16,9 @@
 3. Marcar el reporte: `update` con `estado: "resuelto"` y `respuesta` (texto breve de lo hecho).
 
 Los datos de ventas viven en el navegador de cada usuario (localStorage); Claude solo ve lo que viaja en `contexto`.
+
+## Oficinas BNCR
+La oficina de BNCR se lee de la columna `Canal` (dos sistemas: `12-SUCURSAL CIUDAD QUESADA` y `12 CIUDAD QUESADA`)
+y se agrupa por el número inicial (`rawSuc` / `officeId`). Si `Canal` no trae número se usa `SUCURSAL HOMOLOGADA`.
+La agrupación por número aplica solo a BNCR. Si cambia la forma de los datos procesados, subir `SCHEMA` (obliga a reimportar).
+Publicar siempre en ambas ramas: `claude/inspiring-tesla-io4p4j` y `main`.

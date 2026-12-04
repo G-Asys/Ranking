@@ -315,7 +315,7 @@ table.grid td.gcell.gno{background:#d7452f; color:#fff;}
   </div>
 </div></div>
 
-<script type="application/json" id="rankings">{"schema":6,"rate":510,"pct":{"FRE (Protección Total Plus)":0.35,"RDH (Renta Diaria Hospitalaria)":0.35,"Protección Hospitalaria":0.3,"SENIOR":0.25,"Tiquitos (Estudiantil)":0.2,"AP Rentas (Renta Alimenticia)":0.25},"generated":"2026-11-02","directory":{"bncr":["111 SANTA ROSA DE POCOSOL","12 CIUDAD QUESADA","162 CENTRO DE NEGOCIOS CIUDAD QUESADA","163 AGUAS ZARCAS","170 MUELLE DE SAN CARLOS","18 NARANJO","19 PALMARES","20 SAN RAMON","249 FLORENCIA","29 ZARCERO","50 VENECIA","52 ARENAL","57 LA FORTUNA","58 PITAL","66 SANTA RITA DE RIO CUARTO","67 LOS CHILES","68 UPALA","76 GUATUSO"],"bp":["AG AGUAS ZARCAS","AG FLORENCIA","AG LA FORTUNA","AG NARANJO","AG PALMARES","Agencia Mall El Encuentro","AG STA ROSA POCOSOL","AG UPALA","AG ZARCERO","BPT SAN CARLOS","BPT SAN RAMON"],"coopeande":["Agencia de San Carlos","Agencia de San Ramón"],"purdy":["Purdy San Carlos Purdy Motor"],"bcr":["Sede 211 upala","Sede 215 ciudad quesada","Sede 255 san ramón","Sede 295 naranjo","Sede 297 palmares","Sede 334 florencia ciudad quesada","Sede 341 aguas zarcas","Sede 342 santa rosa de pocosol","Sede 345 pital","Sede 346 la fortuna","Sede 347 río cuarto","Sede 660 zarcero"],"coopenae":["SUCURSAL SAN CARLOS","SUCURSAL SAN RAMON"]},"maxDate":null,"maxDateByPeriod":{},"maxDateByYear":{},"bncr":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"notes":{},"lastByOfficeYear":{}},"bcr":{"years":[],"supsByYear":{},"cells":{},"lastMonthByYear":{},"monthsByYear":{},"lastByOfficeYear":{}},"coopenae":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"weeksByPeriod":{},"unk":{},"lastByOfficeYear":{}},"coopeande":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"lastByOfficeYear":{}},"bp":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"unk":{},"lastByOfficeYear":{}},"purdy":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"lastByOfficeYear":{}}}</script>
+<script type="application/json" id="rankings">{"schema":7,"rate":510,"pct":{"FRE (Protección Total Plus)":0.35,"RDH (Renta Diaria Hospitalaria)":0.35,"Protección Hospitalaria":0.3,"SENIOR":0.25,"Tiquitos (Estudiantil)":0.2,"AP Rentas (Renta Alimenticia)":0.25},"generated":"2026-11-02","directory":{"bncr":["111 SANTA ROSA DE POCOSOL","12 CIUDAD QUESADA","162 CENTRO DE NEGOCIOS CIUDAD QUESADA","163 AGUAS ZARCAS","170 MUELLE DE SAN CARLOS","18 NARANJO","19 PALMARES","20 SAN RAMON","249 FLORENCIA","29 ZARCERO","50 VENECIA","52 ARENAL","57 LA FORTUNA","58 PITAL","66 SANTA RITA DE RIO CUARTO","67 LOS CHILES","68 UPALA","76 GUATUSO"],"bp":["AG AGUAS ZARCAS","AG FLORENCIA","AG LA FORTUNA","AG NARANJO","AG PALMARES","Agencia Mall El Encuentro","AG STA ROSA POCOSOL","AG UPALA","AG ZARCERO","BPT SAN CARLOS","BPT SAN RAMON"],"coopeande":["Agencia de San Carlos","Agencia de San Ramón"],"purdy":["Purdy San Carlos Purdy Motor"],"bcr":["Sede 211 upala","Sede 215 ciudad quesada","Sede 255 san ramón","Sede 295 naranjo","Sede 297 palmares","Sede 334 florencia ciudad quesada","Sede 341 aguas zarcas","Sede 342 santa rosa de pocosol","Sede 345 pital","Sede 346 la fortuna","Sede 347 río cuarto","Sede 660 zarcero"],"coopenae":["SUCURSAL SAN CARLOS","SUCURSAL SAN RAMON"]},"maxDate":null,"maxDateByPeriod":{},"maxDateByYear":{},"bncr":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"notes":{},"lastByOfficeYear":{}},"bcr":{"years":[],"supsByYear":{},"cells":{},"lastMonthByYear":{},"monthsByYear":{},"lastByOfficeYear":{}},"coopenae":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"weeksByPeriod":{},"unk":{},"lastByOfficeYear":{}},"coopeande":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"lastByOfficeYear":{}},"bp":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"unk":{},"lastByOfficeYear":{}},"purdy":{"years":[],"monthsByYear":{},"supsByPeriod":{},"cells":{},"lastByOfficeYear":{}}}</script>
 <script>
 /* ============================================================
    Procesador de rankings (único para datos embebidos y para import).
@@ -417,7 +417,7 @@ function buildMatchers(directory){
   for(var sp in (directory||{})){
     var byNum={},byName={},list=directory[sp]||[];
     for(var i=0;i<list.length;i++){var nm=String(list[i]).trim(); if(!nm)continue;
-      byName[normName(nm)]=nm; var n=numPrefix(nm); if(n)byNum[n]=nm;}
+      byName[normName(nm)]=nm; var n=sp==='bncr'?numPrefix(nm):null; if(n)byNum[n]=nm;}
     M[sp]={byNum:byNum,byName:byName};
   }
   return M;
@@ -426,15 +426,29 @@ function buildMatchers(directory){
 function process(rows, rate, directory){
   rate = rate||510;
   var M=buildMatchers(directory||{});
-  var hdr=rows[0], I={}; for(var c=0;c<hdr.length;c++) I[String(hdr[c]).trim()]=c;
+  var hdr=rows[0], I={}, IU={}; for(var c=0;c<hdr.length;c++){ I[String(hdr[c]).trim()]=c; IU[String(hdr[c]).trim().toUpperCase()]=c; }
   var SP=I['SPONSOR'],PR=I['Prima'],PRD=I['PRIMA $'],SUC=I['SUCURSAL HOMOLOGADA'],VEN=I['VENDEDOR'],
-      MES=I['MES'],ANIO=I['AÑO'],PFIN=I['PRODUCTO FINAL'],SUP=I['SUPERVISOR'],TP=I['TIPO PRIMA'],SEM=I['SEMANA'],FE=I['F EMISIÓN'],HO=I['HORA'];
+      MES=I['MES'],ANIO=I['AÑO'],PFIN=I['PRODUCTO FINAL'],SUP=I['SUPERVISOR'],TP=I['TIPO PRIMA'],SEM=I['SEMANA'],FE=I['F EMISIÓN'],HO=I['HORA'],
+      CAN=IU['CANAL'];
 
-  /* officeId: 'D'+nombreCatálogo si calza; si no, 'K'+clave (número o nombre). */
+  /* Oficina cruda de la fila. BNCR: dos sistemas escriben la oficina en CANAL
+     ('12-SUCURSAL CIUDAD QUESADA' / '12 CIUDAD QUESADA'); se toma la que traiga número
+     (CANAL primero, luego SUCURSAL HOMOLOGADA). Demás sponsors: SUCURSAL HOMOLOGADA. */
+  function rawSuc(spk,r){
+    if(spk==='bncr'){
+      var ca=CAN!=null?r[CAN]:null, su=r[SUC];
+      if(!sucVacia(ca)&&numPrefix(ca))return String(ca);
+      if(!sucVacia(su)&&numPrefix(su))return String(su);
+      return sucVacia(su)?(sucVacia(ca)?null:String(ca)):String(su);
+    }
+    return sucVacia(r[SUC])?null:String(r[SUC]);
+  }
+  /* officeId: 'D'+nombreCatálogo si calza; si no, 'K'+clave.
+     Solo en BNCR la clave es el número inicial de la oficina (agrupa ambos sistemas). */
   function officeId(spk,suc){
-    var m=M[spk]; var n=numPrefix(suc);
+    var m=M[spk]; var n=spk==='bncr'?numPrefix(suc):null;
     if(m){ if(n&&m.byNum[n])return 'D'+m.byNum[n]; var nn=normName(suc); if(m.byName[nn])return 'D'+m.byName[nn]; }
-    return 'K'+(n||String(suc).trim());
+    return 'K'+(n||normName(suc));
   }
   /* ---- Pass 1: fecha de corte (venta más reciente) + nombres de oficinas fuera del catálogo ---- */
   var knames={}, maxP={}, maxY={}, maxG=null, vhome={};
@@ -447,8 +461,8 @@ function process(rows, rate, directory){
       if(!maxY[yv|0]||co.tkey>maxY[yv|0].tkey)maxY[yv|0]=co;
       if(!maxG||co.tkey>maxG.tkey)maxG=co;}
     var spk=SPKEY[r[SP]]; if(!spk)continue;
-    if(sucVacia(r[SUC]))continue;
-    var suc=String(r[SUC]), oid=officeId(spk,suc);
+    var suc=rawSuc(spk,r); if(suc===null)continue;
+    var oid=officeId(spk,suc);
     /* oficina-hogar del vendedor: la que más registra (para filas sin sucursal) */
     var vk=normName(vname(r[VEN])); var vh=(vhome[spk]=vhome[spk]||{}); var vho=(vh[vk]=vh[vk]||{}); vho[oid]=(vho[oid]||0)+1;
     if(oid.charAt(0)==='K'){ (knames[spk]=knames[spk]||{}); (knames[spk][oid]=knames[spk][oid]||{}); knames[spk][oid][suc]=(knames[spk][oid][suc]||0)+1; }
@@ -488,8 +502,9 @@ function process(rows, rate, directory){
     var y=toNum(r[ANIO]); if(y===null)continue; y=y|0;
     var sup=sname(r[SUP]), m=String(r[MES]).toLowerCase(), pf=String(r[PFIN]), sem=r[SEM];
     var ven=vname(r[VEN]), office;
-    if(sucVacia(r[SUC])){ var hb=homeOf(spk,ven); office=hb?dispName(spk,hb):SIN_OFICINA; }
-    else office=dispName(spk, officeId(spk, String(r[SUC])));
+    var suc2=rawSuc(spk,r);
+    if(suc2===null){ var hb=homeOf(spk,ven); office=hb?dispName(spk,hb):SIN_OFICINA; }
+    else office=dispName(spk, officeId(spk, suc2));
     // Último registro por (sponsor, AÑO, oficina) — el mes más reciente con venta en ese año.
     var mi2=MESES.indexOf(m);
     var yo=lastOff[spk]||(lastOff[spk]={}); var yoy=yo[y]||(yo[y]={}); var curo=yoy[office];
@@ -616,7 +631,7 @@ function process(rows, rate, directory){
   var mdP={}; for(var kk in maxP)mdP[kk]=cclean(maxP[kk]);
   var mdY={}; for(var yy in maxY)mdY[yy]=cclean(maxY[yy]);
   return {
-    schema:6,
+    schema:7,
     rate:rate, pct:PCT_LABELS, generated:new Date().toISOString().slice(0,10), directory:directory||{},
     maxDate:maxG?cclean(maxG):null, maxDateByPeriod:mdP, maxDateByYear:mdY,
     bncr:asg(dims(bncrCells,true),{cells:bncrCells,notes:bncrNotes,lastByOfficeYear:lastOff.bncr||{}}),
@@ -658,7 +673,7 @@ var ALL = '__ALL__';
 var LSKEY = 'ranking_colocacion_v1';
 var LSDIR = 'ranking_oficinas_v1';
 var LSPREF = 'ranking_prefs_v1';
-var SCHEMA = 6;          // versión de los datos procesados; invalida autoguardados viejos
+var SCHEMA = 7;          // versión de los datos procesados; invalida autoguardados viejos
 var prefs = {};          // filtros recordados por sponsor + último sponsor usado
 var curDir = {};        // catálogo de oficinas por sponsor
 var salesRows = null;   // filas de ventas en memoria (para reprocesar si cambian oficinas)
